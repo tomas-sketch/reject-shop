@@ -1,0 +1,79 @@
+{
+ "gw": 17,
+ "live": true,
+ "players": [
+  {
+   "team": "VAR You Serious??",
+   "name": "Conor Hanley",
+   "base": 853,
+   "scores": {
+    "16": 88,
+    "17": 94
+   }
+  },
+  {
+   "team": "The Tokyo Tigerssey",
+   "name": "Simon Maguire",
+   "base": 944,
+   "scores": {
+    "16": 97,
+    "17": 77
+   }
+  },
+  {
+   "team": "subwaysfinalsub",
+   "name": "Tim Maher",
+   "base": 948,
+   "scores": {
+    "16": 110,
+    "17": 57
+   }
+  },
+  {
+   "team": "Šeško Finest",
+   "name": "Mark Murphy",
+   "base": 900,
+   "scores": {
+    "16": 100,
+    "17": 63
+   }
+  },
+  {
+   "team": "Mayo Salah",
+   "name": "Thomas O'Grady",
+   "base": 859,
+   "scores": {
+    "16": 80,
+    "17": 76
+   }
+  },
+  {
+   "team": "Mattchester United",
+   "name": "M G",
+   "base": 878,
+   "scores": {
+    "16": 89,
+    "17": 57
+   }
+  },
+  {
+   "team": "BobbysBurgerBarons",
+   "name": "Conor Boden",
+   "base": 888,
+   "scores": {
+    "16": 73,
+    "17": 69
+   }
+  },
+  {
+   "team": "Gianni LLC MBO FC",
+   "name": "Alex Walsh",
+   "base": 931,
+   "scores": {
+    "16": 81,
+    "17": 61
+   }
+  }
+ ],
+ "updated": "2026-12-27T20:53:55+00:00"
+}
