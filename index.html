@@ -88,6 +88,7 @@ const EIGHT=`<div class="eight"><span class="photo"><img src="data:image/jpeg;ba
 <path d="M140 -8C166 4 186 24 196 46M112 0C104 18 100 34 100 52" fill="none" stroke="#6f0a17" stroke-width="4" stroke-linecap="round" opacity=".45"/>
 <path d="M56 54C96 38 154 42 192 62C206 70 200 92 184 88C146 72 98 70 62 82C44 84 42 60 56 54Z" fill="url(#hw)"/>
 <circle cx="227" cy="84" r="17" fill="url(#hw)"/></svg></span></div>`;
+let checked="";
 function draw(d){
   const ps=d.players.map(p=>({...p,pts:Object.values(p.scores).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.pts-a.pts);
   const top=ps[0].pts,open=new Set([...document.querySelectorAll("details[open]")].map(e=>e.dataset.t));
@@ -103,7 +104,7 @@ function draw(d){
     ps.map(p=>`<tr><td>${esc(p.name)}</td>`+gws.map(g=>`<td class="${best[g]>0&&p.scores[g]===best[g]?"best":""}">${p.scores[g]??"–"}</td>`).join("")+"</tr>").join("")+"</tbody>";
   const t=new Date(d.updated),o={day:"numeric",month:"short"};
   if(d.updated.length>10)Object.assign(o,{hour:"2-digit",minute:"2-digit"});
-  $("status").textContent=`Gameweek ${d.gw}${d.live?", still in play":", finished"}. Scores last changed ${t.toLocaleString("en-IE",o)}.`;
+  $("status").textContent=`${checked?`Checked at ${checked}. `:""}Gameweek ${d.gw} ${d.live?"scores aren't final yet":"is final"}. Last score change: ${t.toLocaleString("en-IE",o)}.`;
 }
 let shown=SAVED;
 async function load(){
@@ -115,10 +116,11 @@ async function load(){
       if(!r.ok)continue;
       const d=await r.json();
       if(new Date(d.updated)>=new Date(shown.updated))shown=d;
+      checked=new Date().toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
       draw(shown);ok=true;break;
     }catch(e){}
   }
-  if(!ok){draw(shown);$("status").textContent+=" Couldn't check for new scores."}
+  if(!ok){draw(shown);$("status").textContent+=" Couldn't check for new scores just now."}
   b.disabled=false;b.textContent="Refresh scores";
 }
 draw(SAVED);load();$("refresh").onclick=load;
