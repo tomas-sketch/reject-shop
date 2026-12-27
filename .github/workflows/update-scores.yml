@@ -1,0 +1,94 @@
+name: Update scores
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-scores
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch scores from FPL
+        run: |
+          python3 -u - <<'PY'
+          import datetime as dt, json, os, subprocess, time, urllib.request
+
+          API = "https://fantasy.premierleague.com/api/"
+          LEAGUE = 1084034
+          START = 15  # points count from the gameweek after this one
+          EVERY = 120  # seconds between checks while matches are on
+          STOP = time.time() + 5.3 * 3600
+          PLAYERS = {
+              189452: "Conor Hanley",
+              170838: "Simon Maguire",
+              5147549: "Tim Maher",
+              3428298: "Mark Murphy",
+              3526232: "Thomas O'Grady",
+              5120689: "M G",
+              732043: "Conor Boden",
+              5229146: "Alex Walsh",
+          }
+
+          def now():
+              return dt.datetime.now(dt.timezone.utc)
+
+          def get(path):
+              req = urllib.request.Request(API + path, headers={"User-Agent": "Mozilla/5.0"})
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          return json.load(r)
+                  except Exception as e:
+                      print("Could not fetch", path, e)
+                      if attempt == 2:
+                          raise
+                      time.sleep(10)
+
+          def git(*args):
+              subprocess.run(["git", *args], check=True)
+
+          def update():
+              current = next(e for e in get("bootstrap-static/")["events"] if e["is_current"])
+              table = {r["entry"]: r for r in get(f"leagues-classic/{LEAGUE}/standings/")["standings"]["results"]}
+              players = []
+              for pid, name in PLAYERS.items():
+                  weeks = sorted(get(f"entry/{pid}/history/")["current"], key=lambda w: w["event"])
+                  totals = {w["event"]: w["total_points"] for w in weeks}
+                  last = weeks[-1]["event"]
+                  # The league table moves during matches; the history can lag behind it.
+                  if last == current["id"] and not current["data_checked"]:
+                      totals[last] = max(totals[last], table[pid]["total"])
+                  scores, prev = {}, totals[START]
+                  for gw in range(START + 1, last + 1):
+                      scores[str(gw)] = totals[gw] - prev
+                      prev = totals[gw]
+                  players.append({"team": table[pid]["entry_name"], "name": name,
+                                  "base": totals[START], "scores": scores})
+              data = {"gw": current["id"], "live": not current["data_checked"], "players": players}
+              old = {}
+              if os.path.exists("scores.json"):
+                  with open("scores.json", encoding="utf-8") as f:
+                      old = json.load(f)
+                  old.pop("updated", None)
+              if data == old:
+                  print("No change")
+                  return
+              data["updated"] = now().isoformat(timespec="seconds")
+              with open("scores.json", "w", encoding="utf-8") as f:
+                  json.dump(data, f, ensure_ascii=False, indent=1)
+              git("add", "scores.json")
+              git("commit", "-m", "Update scores")
+              print("Scores changed")
+
+          def push():
+              # Also sends
