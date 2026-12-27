@@ -91,4 +91,35 @@ jobs:
               print("Scores changed")
 
           def push():
-              # Also sends
+              # Also sends anything an earlier failed push left behind.
+              git("pull", "--rebase")
+              git("push")
+
+          def matches_on():
+              for f in get("fixtures/"):
+                  if not f["kickoff_time"] or f["finished_provisional"]:
+                      continue
+                  wait = dt.datetime.fromisoformat(f["kickoff_time"].replace("Z", "+00:00")) - now()
+                  if dt.timedelta(hours=-4) < wait < dt.timedelta(minutes=90):
+                      return True
+              return False
+
+          git("config", "user.name", "github-actions[bot]")
+          git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+          fails = 0
+          while True:
+              try:
+                  update()
+                  push()
+                  more = matches_on()
+                  fails = 0
+              except Exception as e:
+                  fails += 1
+                  print("Failed:", e)
+                  if fails == 3:
+                      raise
+                  more = True
+              if not more or time.time() > STOP:
+                  break
+              time.sleep(EVERY)
+          PY
